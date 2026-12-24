@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>E-Nose Ops 5C — Dataset D3</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+  <div class="app">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">5C</div>
+        <div>
+          <div class="brand-name">E-Nose Ops</div>
+          <div class="brand-sub">Dataset D3 · Cloud</div>
+        </div>
+      </div>
+
+      <div class="nav-group-label">Halaman</div>
+      <nav class="nav">
+        <button class="nav-btn active" data-page="overview">
+          <svg fill="none" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 0 1 3 19.875v-6.75ZM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 0 1-1.125-1.125V8.625ZM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 0 1-1.125-1.125V4.125Z"/></svg>
+          <span class="nav-label">Ringkasan</span>
+          <span class="nav-tag">D3/D5</span>
+        </button>
+
+        <button class="nav-btn" data-page="devices">
+          <svg fill="none" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 3v1.5M4.5 8.25H3m18 0h-1.5M4.5 12H3m18 0h-1.5m-15 3.75H3m18 0h-1.5M8.25 19.5V21M12 3v1.5m0 15V21m3.75-18v1.5m0 15V21m-9-1.5h10.5a2.25 2.25 0 0 0 2.25-2.25V6.75a2.25 2.25 0 0 0-2.25-2.25H6.75A2.25 2.25 0 0 0 4.5 6.75v10.5a2.25 2.25 0 0 0 2.25 2.25Z"/></svg>
+          <span class="nav-label">Perangkat</span>
+          <span class="nav-tag">D1–D2</span>
+        </button>
+
+        <button class="nav-btn" data-page="ota">
+          <svg fill="none" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 16.5V9.75m0 0 3 3m-3-3-3 3M6.75 19.5a4.5 4.5 0 0 1-1.41-8.775 5.25 5.25 0 0 1 10.233-2.33 3 3 0 0 1 3.758 3.848A3.752 3.752 0 0 1 18 19.5H6.75Z"/></svg>
+          <span class="nav-label">Update OTA</span>
+          <span class="nav-tag">D4</span>
+        </button>
+
+        <button class="nav-btn" data-page="alarms">
+          <svg fill="none" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M14.857 17.082a23.848 23.848 0 0 0 5.454-1.31A8.967 8.967 0 0 1 18 9.75V9A6 6 0 0 0 6 9v.75a8.967 8.967 0 0 1-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 0 1-5.714 0m5.714 0a3 3 0 1 1-5.714 0"/></svg>
+          <span class="nav-label">Alarm &amp; Error</span>
+          <span class="nav-tag">D6</span>
+        </button>
+      </nav>
+
+      <div class="spacer"></div>
+
+      <div class="api-box">
+        <div class="api-box-title">Akses Admin OTA</div>
+        <div class="api-box-desc">Isi sesuai <code>OTA_ADMIN_API_KEY</code> di backend untuk membuka halaman Perangkat &amp; OTA.</div>
+        <input id="apiKeyInput" type="password" placeholder="Masukkan X-API-Key" />
+        <button id="saveApiKeyBtn" class="btn btn-primary btn-sm btn-full">Simpan Key</button>
+        <div class="api-hint" id="apiKeyStatus"></div>
+      </div>
+
+      <div class="status-pill" id="connPill">
+        <span class="dot warn"></span>
+        <span>Memeriksa backend...</span>
+      </div>
+    </aside>
+
+    <!-- Main -->
+    <main class="main">
+      <header class="topbar">
+        <div>
+          <h1 class="page-title" id="pageTitle">Ringkasan Platform</h1>
+          <p class="page-desc" id="pageDesc">Pantau kesehatan data masuk dan tren konsentrasi gas dari ESP32-S3 (Dataset D3).</p>
+        </div>
+        <div class="topbar-right">
+          <span class="sync-time" id="syncTime">Belum diperbarui</span>
+          <button id="btnLaporanOtomatis" class="btn btn-primary" onclick="exportLaporanOtomatisPdf()">Laporan Lengkap (PDF)</button>
+          <button id="btnExportPdf" class="btn btn-primary" onclick="exportLaporanPdf()">Export PDF</button>
+          <button id="refreshBtn" class="btn btn-secondary btn-sm">↻ Refresh</button>
+        </div>
+      </header>
+
+      <!-- HALAMAN 1: RINGKASAN (D3 + D5) -->
+      <section class="page active" id="page-overview">
+        <div class="welcome-strip" id="welcomeStrip">
+          <div>
+            <strong>Alur Singkat Sistem</strong>
+            <p>ESP32-S3 Kelas 5A mengirim inferensi gas via MQTT → Backend Rust memvalidasi &amp; menyimpan ke Azure Cosmos DB → ditampilkan otomatis di sini.</p>
+          </div>
+          <button class="icon-btn" id="closeWelcome" title="Tutup">✕</button>
+        </div>
+
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <div class="kpi-head"><span>Pesan Diterima</span><span class="badge badge-teal">D5</span></div>
+            <div class="kpi-val" id="kpiReceived">0</div>
+            <div class="kpi-foot">Data valid masuk ke database</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-head"><span>Pesan Ditolak</span><span class="badge badge-amber">Dead-Letter</span></div>
+            <div class="kpi-val" style="color:var(--amber)" id="kpiRejected">0</div>
+            <div class="kpi-foot">Gagal validasi skema JSON</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-head"><span>Duplikat Dibuang</span><span class="badge badge-muted">QoS 1</span></div>
+            <div class="kpi-val" id="kpiDuplicate">0</div>
+            <div class="kpi-foot">Pasangan ID pesan sama</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-head"><span>Alarm Aktif</span><span class="badge badge-red">D6</span></div>
+            <div class="kpi-val" style="color:var(--red)" id="kpiAlarms">0</div>
+            <div class="kpi-foot">Gas tinggi / hilang kontak</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Tren Konsentrasi Gas (ppm)</div>
+              <div class="card-sub">Batas peringatan: Ethylene ≥ 15 ppm (kritis ≥ 18) · CO ≥ 300 ppm (kritis ≥ 450)</div>
+            </div>
+            <div class="chart-legend">
+              <div class="legend-item"><span class="swatch teal"></span>Ethylene</div>
+              <div class="legend-item"><span class="swatch amber"></span>CO / CH4</div>
+            </div>
+          </div>
+          <div class="chart-area">
+            <canvas id="gasChart"></canvas>
+            <div class="chart-empty" id="chartEmpty">
+              <div class="chart-empty-title">Belum ada data inferensi</div>
+              <div class="chart-empty-desc">Nyalakan backend Rust (<code>cargo run</code>) dan pastikan perangkat Kelas 5A mengirim data ke topik MQTT yang sama.</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- HALAMAN 2: PERANGKAT (D1–D2) -->
+      <section class="page" id="page-devices">
+        <div class="grid-3">
+          <div class="stat-mini">
+            <div>
+              <div class="stat-mini-label">Perangkat Online</div>
+              <div class="stat-mini-val" style="color:var(--green)" id="devOnline">0</div>
+            </div>
+            <span class="badge badge-green">Daring</span>
+          </div>
+          <div class="stat-mini">
+            <div>
+              <div class="stat-mini-label">Offline Terberitahu</div>
+              <div class="stat-mini-val" style="color:var(--blue)" id="devShutdown">0</div>
+            </div>
+            <span class="badge badge-blue">Shutdown</span>
+          </div>
+          <div class="stat-mini">
+            <div>
+              <div class="stat-mini-label">Hilang Kontak</div>
+              <div class="stat-mini-val" style="color:var(--red)" id="devWill">0</div>
+            </div>
+            <span class="badge badge-red">Will / LWT</span>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Daftar Perangkat &amp; Versi Firmware Aktif</div>
+              <div class="card-sub">Versi firmware dibaca langsung dari pesan telemetri perangkat, bukan dari riwayat unggahan.</div>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Device ID</th>
+                  <th>Status</th>
+                  <th>Keterangan</th>
+                  <th>Firmware Berjalan</th>
+                  <th>Slot</th>
+                  <th>Mode</th>
+                  <th>Terakhir Terlihat</th>
+                </tr>
+              </thead>
+              <tbody id="devicesBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- HALAMAN 3: UPDATE OTA (D4) -->
+      <section class="page" id="page-ota">
+        <div class="grid-ota">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">Upload Firmware Baru (.bin)</div>
+                <div class="card-sub">File disimpan di Azure Blob Storage lengkap dengan hash SHA-256 otomatis.</div>
+              </div>
+            </div>
+            <form id="uploadForm" class="form-stack">
+              <div class="file-zone">
+                <input type="file" id="fwFile" accept=".bin" required />
+                <div class="file-zone-text" id="fileLabel">Klik atau tarik file <strong>.bin</strong> ke sini</div>
+              </div>
+              <div class="form-row-2">
+                <div>
+                  <label class="label">Versi Firmware</label>
+                  <input type="text" id="fwVersion" placeholder="mis. 0.2.0" required />
+                </div>
+                <div>
+                  <label class="label">Version Code (Angka)</label>
+                  <input type="number" id="fwVersionCode" placeholder="mis. 200" required />
+                </div>
+              </div>
+              <div>
+                <label class="label">Catatan Perubahan (Opsional)</label>
+                <input type="text" id="fwChangelog" placeholder="mis. Perbarui bobot model D3" />
+              </div>
+              <button type="submit" class="btn btn-primary">Upload ke Azure Blob</button>
+            </form>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">Pengaturan Target OTA</div>
+                <div class="card-sub">Digunakan saat tombol <strong>Kirim OTA</strong> pada tabel di bawah ditekan.</div>
+              </div>
+            </div>
+            <div class="form-stack">
+              <div>
+                <label class="label">Device ID Target</label>
+                <input type="text" id="targetDeviceId" value="g01-b01" placeholder="mis. g01-b01" />
+              </div>
+              <label class="checkbox-label">
+                <input type="checkbox" id="allowDowngrade" />
+                Izinkan downgrade (turun versi firmware)
+              </label>
+              <div class="info-note">
+                Backend akan menerbitkan manifes ke <code>ota/offer</code> lalu mengirim potongan biner base64 (1024 byte) secara bertahap ke <code>ota/chunk</code>.
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Registri Firmware</div>
+              <div class="card-sub">Daftar file <code>.bin</code> yang siap dikirim ke ESP32-S3.</div>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Versi</th>
+                  <th>Code</th>
+                  <th>Ukuran</th>
+                  <th>SHA-256</th>
+                  <th>Status</th>
+                  <th>Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="firmwareBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Kemajuan Kampanye OTA</div>
+              <div class="card-sub">Transisi 10 status dari <code>OFFERED</code> hingga <code>CONFIRMED</code> atau <code>ROLLED_BACK</code>.</div>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Device ID</th>
+                  <th>Campaign</th>
+                  <th>State</th>
+                  <th>Progres Chunk</th>
+                  <th>Target FW</th>
+                  <th>Alasan / Catatan</th>
+                </tr>
+              </thead>
+              <tbody id="otaProgressBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- HALAMAN 4: ALARM & ERROR (D6) -->
+      <section class="page" id="page-alarms">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Alarm Aktif &amp; Riwayat</div>
+              <div class="card-sub">Terpicu otomatis saat kadar gas melewati ambang batas atau perangkat hilang kontak tanpa shutdown.</div>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Waktu</th>
+                  <th>Device ID</th>
+                  <th>Level</th>
+                  <th>Tipe</th>
+                  <th>Pesan</th>
+                </tr>
+              </thead>
+              <tbody id="alarmsBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Surat Mati (Dead-Letter)</div>
+              <div class="card-sub">Pesan MQTT yang gagal validasi kontrak v1.0 disimpan di sini agar tidak hilang diam-diam.</div>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Waktu</th>
+                  <th>Topik MQTT</th>
+                  <th>Alasan</th>
+                  <th>Payload</th>
+                </tr>
+              </thead>
+              <tbody id="deadLettersBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+  
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
