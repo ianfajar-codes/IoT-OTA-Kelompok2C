@@ -1,0 +1,609 @@
+\documentclass[journal]{IEEEtran}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[indonesian]{babel}
+\usepackage{cite}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{url}
+\usepackage[hidelinks]{hyperref}
+
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\newcolumntype{P}[1]{>{\raggedright\arraybackslash}p{#1}}
+
+\definecolor{codebg}{RGB}{246,248,250}
+\definecolor{codeframe}{RGB}{208,215,222}
+\definecolor{codekw}{RGB}{0,70,150}
+\definecolor{codecmt}{RGB}{90,105,120}
+\definecolor{codestr}{RGB}{140,60,20}
+
+\lstdefinestyle{rustcode}\lstdefinestyle{rustcode}{
+    backgroundcolor=\color{codebg},
+    frame=single,
+    rulecolor=\color{codeframe},
+    basicstyle=\ttfamily\fontsize{6.2}{7.5}\selectfont,
+    keywordstyle=\color{codekw}\bfseries,
+    commentstyle=\color{codecmt}\itshape,
+    stringstyle=\color{codestr},
+    breaklines=true,
+    breakatwhitespace=false,
+    postbreak=\mbox{\textcolor{codecmt}{$\hookrightarrow$}\space},
+    showstringspaces=false,
+    columns=fullflexible,
+    tabsize=2,
+    aboveskip=10pt,
+    belowskip=8pt,
+    belowcaptionskip=6pt,
+    xleftmargin=4pt,
+    xrightmargin=4pt,
+    framexleftmargin=3pt,
+    framexrightmargin=3pt,
+    framextopmargin=3pt,
+    framexbottommargin=3pt
+}
+
+\renewcommand{\abstractname}{Abstrak}
+\renewcommand{\IEEEkeywordsname}{Kata Kunci}
+\renewcommand{\tablename}{TABEL}
+\renewcommand{\figurename}{Gbr.}
+\renewcommand{\refname}{DAFTAR PUSTAKA}
+
+\setlength{\parskip}{0pt}
+\setlength{\textfloatsep}{8pt plus 2pt minus 2pt}
+\setlength{\floatsep}{6pt plus 2pt minus 2pt}
+\setlength{\intextsep}{6pt plus 2pt minus 2pt}
+\emergencystretch=1.5em
+
+\begin{document}
+\raggedbottom
+
+\title{Perancangan, Integrasi, dan Evaluasi Platform IoT Kelas 5C Berbasis Backend Rust Actix-Web, Azure Cosmos DB, Azure Blob Storage, dan Dasbor E-Nose Ops 5C (Dataset D3)}
+
+\author{Kelas 5C\\
+M. Farel Alberto Firest (2042241058), Adrianta Fajar Surapramana (2042241052)\\
+Departemen Teknik Instrumentasi, Fakultas Vokasi,\\Institut Teknologi Sepuluh Nopember, 24 Desember 2026}
+
+\maketitle
+
+\begin{abstract}
+Laporan teknis ini mendokumentasikan perancangan, implementasi perangkat lunak, integrasi lintas kelas bersama Kelas 5A, serta evaluasi aktual platform IoT Kelas 5C pada proyek kolaboratif Sistem IoT Terintegrasi untuk Inferensi Sensor Gas (Dataset D3: \textit{Gas Sensor Array Under Dynamic Gas Mixtures}). Platform dibangun menggunakan layanan \textit{backend} berbahasa Rust (\texttt{actix-web}, \texttt{rumqttc}, \texttt{mongodb}, \texttt{azure\_\allowbreak storage\_\allowbreak blobs}) pada port HTTP \texttt{8080}, broker MQTT \texttt{broker.emqx.io:1883} pada sesi demo dengan penyewa (\textit{tenant}) \texttt{g00-5a5c}, basis data Azure Cosmos DB (API MongoDB; nama bawaan kode \texttt{enose\_d3}, terbaca \texttt{enose\_coffee} pada skrip laporan sesuai catatan tim), Azure Blob Storage (kontainer \texttt{firmware}) untuk citra \textit{over-the-air} (OTA), serta antarmuka dasbor \textbf{E-Nose Ops 5C} (HTML5, CSS3, JavaScript, Chart.js) yang kini dilengkapi tombol \textit{Laporan Lengkap (PDF)} dan \textit{Export PDF}. Evaluasi integrasi demo tanggal 23 Desember 2026 (jendela \texttt{10:00:00Z}--\texttt{11:30:00Z}, dibangkitkan otomatis oleh pembangkit versi \texttt{1.0.0} pada 24 Desember 2026) mencatat 162 pesan valid non-sintetis diterima, 0 ditolak, dan 0 duplikat (laju penolakan 0,00\%), dengan status daring \textit{snapshot} 100,0\% dan 9 episode hilang kontak (\textit{offline will}). Sebaran hasil inferensi regresi mencatat Ethylene rata-rata $4,22 \pm 3,66$~ppm (rentang $-0,56$ s.d. $14,21$~ppm) dan CO/Gas Pendamping $99,58 \pm 113,22$~ppm (rentang $-56,31$ s.d. $413,63$~ppm). Kelatenan ujung ke ujung mencatat median 1500,0~ms, p95 2000,0~ms, dan maksimum 3000,0~ms yang terkuantisasi pada resolusi detik penuh stempel waktu ISO-8601. Satu kampanye OTA berhasil mencapai \texttt{CONFIRMED} (0 gagal, 0 \textit{rollback}; catatan demo: \texttt{ota-8fc833c3}, 155~detik), sedangkan uji perbandingan antarperangkat belum dapat dijalankan (\textit{Welch t-test}, $p = \text{N/A}$) karena hanya satu papan (\texttt{g00-b01}, \texttt{fw\_version: 1.6.0}) yang aktif mengirim inferensi non-sintetis. Skenario \textit{rollback} fisik (I4), riwayat kampanye gagal (T-OTS-03), dan uji dua papan fisik (T-STA-03) dinyatakan jujur sebagai \texttt{BELUM / [PERLU VERIFIKASI]}.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Kelas 5C, Rust, Actix-Web, MQTT, Azure Cosmos DB, Azure Blob Storage, E-Nose Ops 5C, pembaruan OTA, Dataset D3, laporan otomatis.
+\end{IEEEkeywords}
+
+\section{Pendahuluan dan Ruang Lingkup Sistem}
+Penugasan kolaboratif Mata Kuliah Teknologi IoT membagi pembangunan satu sistem pemantauan sensor gas terpadu ke dalam dua ranah paralel yang terhubung melalui kontrak teknis bersama. Kelas 5A bertanggung jawab atas sisi tepi (\textit{edge}), meliputi pengolahan himpunan data UCI, pencegahan kebocoran data, pelatihan dan evaluasi model TinyML di Python, kuantisasi bobot bila diperlukan, serta implementasi \textit{firmware} Embedded Rust pada papan ESP32-S3 untuk inferensi lokal, publikasi MQTT, dan klien OTA \cite{panduan}.
+
+Kelas 5C bertanggung jawab atas sisi platform (\textit{cloud} dan perangkat lunak): penerimaan data (\textit{ingestion}), validasi skema muatan, deduplikasi QoS~1, penyimpanan persisten di basis data \textit{cloud}, penyajian dasbor operasional, server pembaruan OTA, pengolahan statistik, serta pembangkitan laporan PDF otomatis yang dapat ditelusuri ulang \cite{panduan}. Titik temu kedua kelas dikunci pada kontrak topik dan muatan MQTT (Lampiran A) serta kontrak manifes dan protokol OTA (Lampiran B).
+
+Revisi laporan tanggal 24 Desember 2026 ini memperbarui versi sebelumnya dengan hasil demonstrasi integrasi bersama Kelas 5A tanggal 23 Desember 2026. Seluruh angka statistik kinerja diturunkan langsung dari laporan otomatis \texttt{laporan\_\allowbreak 20261224.pdf} (dengan hash ringkas \texttt{stat.json} \texttt{1008474fec0d7fbe}), dua grafik vektor asli (\texttt{inferensi\_\allowbreak sebar.pdf} dan \texttt{latensi\_cdf.pdf}), serta satu dokumen JSON aktual dari MongoDB Compass untuk node \texttt{g00-b01}. Ringkasan metadata dan cakupan verifikasi tercantum pada Tabel~\ref{tab:metadata}.
+
+\begin{table}[!t]
+\centering
+\caption{Metadata Cakupan dan Keterlacakan Platform Kelas 5C}
+\label{tab:metadata}
+\footnotesize
+\renewcommand{\arraystretch}{1.14}
+\begin{tabularx}{\columnwidth}{@{}P{2.55cm} L@{}}
+\toprule
+\textbf{Atribut} & \textbf{Nilai / Status Terverifikasi} \\
+\midrule
+Tanggal penyusunan & 24 Desember 2026 (revisi pascademo) \\
+Nama platform & E-Nose Ops 5C (Dataset D3 -- Cloud) \\
+Kelompok / Kelas & Farel Alberto Firest (2042241058), Adrianta Fajar (2042241052) / Kelas 5C \\
+Dosen pengampu & Ahmad Radhy, S.Si., M.Si \\
+Tumpukan \textit{backend} & Rust (\texttt{actix-web}, \texttt{rumqttc}, \texttt{mongodb}, \texttt{azure\_\allowbreak storage\_\allowbreak blobs}), port \texttt{8080} \\
+Tumpukan \textit{frontend} & HTML5, CSS3, JavaScript, Chart.js, fon Inter \\
+Basis data \textit{cloud} & Azure Cosmos DB (API MongoDB); bawaan kode \texttt{enose\_d3}, laporan demo \texttt{enose\_coffee}$^*$ \\
+Penyimpanan OTA & Azure Blob Storage, kontainer \texttt{firmware} \\
+Broker \& tenant demo & \texttt{broker.emqx.io:1883}$^*$, tenant \texttt{g00-5a5c} \\
+Periode data otomatis & \texttt{2026-12-23T10:00:00Z} s.d. \texttt{11:30:00Z} \\
+Waktu pembangkitan & \texttt{2026-12-24 13:27:06 UTC} (v\texttt{1.0.0}) \\
+Cakupan sampel & 162 baris non-sintetis dari 2 perangkat \\
+SHA-256 \texttt{stat.json} & \texttt{1008474fec0d7fbe} (ringkas) \\
+Status integrasi 5A & \texttt{TERVERIFIKASI (Demo 23 Des 2026)} untuk I1, I2, I3, I5; I4 \& T-STA-03 terbuka \\
+\bottomrule
+\end{tabularx}
+\vspace{2pt}
+\raggedright{\scriptsize $^*$Sesuai catatan sesi demo tim; pada kode \texttt{main.rs} (\texttt{BACKEND.docx}), nilai bawaan \texttt{COSMOS\_DB\_NAME} adalah \texttt{enose\_d3} dan broker dapat diatur ke Mosquitto atau \texttt{broker.emqx.io} melalui \texttt{.env}.}
+\end{table}
+
+\section{Bahasa Pemrograman dan Tumpukan Teknologi Dasbor}
+Pemilihan bahasa pemrograman dan pustaka pada platform E-Nose Ops 5C mempertimbangkan keamanan memori, kinerja asinkron pada proses \textit{ingestion}, serta kemudahan operasional antarmuka web.
+
+\subsection{Backend: Bahasa Pemrograman Rust}
+Layanan server dan pelanggan MQTT dibangun seluruhnya dengan bahasa pemrograman \textbf{Rust} berbasis eksekusi asinkron melalui makro \texttt{\#[actix\_web::main]}. Tiga pertimbangan teknis utama mendasari pemilihan Rust: (1) keamanan memori tanpa \textit{garbage collector} sehingga jeda pengumpulan sampah tidak mengganggu penerimaan pesan MQTT; (2) keamanan konkurensi saat berbagi penghitung penerimaan antara \textit{thread} REST API dan pelanggan MQTT memakai \texttt{Arc<IngestionCounters>} serta operasi atomik \texttt{Ordering::Relaxed}; dan (3) sistem tipe kuat untuk meminimalkan kegagalan serialisasi dokumen JSON.
+
+Pada berkas sumber \texttt{main.rs}, logika dipisahkan ke dalam tiga modul internal (\texttt{mod models;}, \texttt{mod mqtt;}, dan \texttt{mod ota;}) dengan dukungan pustaka berikut:
+\begin{itemize}
+    \item \texttt{actix\_web} dan \texttt{actix\_cors}: kerangka kerja REST API HTTP pada alamat \texttt{0.0.0.0:8080} serta kebijakan CORS selama akses lintas asal lokal/terowongan publik \cite{actix}.
+    \item \texttt{rumqttc} (\texttt{AsyncClient}): klien MQTT asinkron untuk berlangganan telemetri sekaligus menerbitkan manifes dan potongan biner OTA.
+    \item \texttt{mongodb} dan \texttt{futures\_util}: penggerak basis data untuk Azure Cosmos DB berbasis protokol MongoDB API \cite{cosmos}, kueri \texttt{bson::doc}, pengurutan (\texttt{FindOptions}), serta iterasi \textit{cursor} asinkron.
+    \item \texttt{azure\_storage} dan \texttt{azure\_\allowbreak storage\_\allowbreak blobs}: klien Azure Blob Storage \cite{blob} untuk menyimpan, mendaftarkan, dan menghapus berkas \textit{firmware} \texttt{.bin} di kontainer \texttt{firmware}.
+    \item \texttt{serde\_json}, \texttt{dotenvy}, dan \texttt{env\_logger}: pemformatan respons galat JSON, pembacaan variabel lingkungan \texttt{.env}, serta pencatatan log server.
+\end{itemize}
+Nomor versi pasti setiap \textit{crate} di dalam \texttt{Cargo.toml}/\texttt{Cargo.lock} belum dilampirkan pada paket revisi ini sehingga dicatat sebagai \texttt{[PERLU VERIFIKASI]}.
+
+\subsection{Frontend: HTML5, CSS3, JavaScript, dan Chart.js}
+Antarmuka dasbor \textbf{E-Nose Ops 5C} dibangun menggunakan teknologi web standar tanpa kerangka kerja berat:
+\begin{itemize}
+    \item \textbf{HTML5 semantik}: membentuk tata letak aplikasi satu halaman dengan navigasi bilah samping (\textit{sidebar}), area konten utama, empat tab halaman (\texttt{Ringkasan}, \texttt{Perangkat}, \texttt{Update OTA}, \texttt{Alarm \& Error}), serta ikon vektor SVG sebaris.
+    \item \textbf{CSS3 (\texttt{./style.css})}: menerapkan tema gelap operasional (\textit{dark mode}), variabel warna semantik, tata letak \textit{grid} responsif untuk kartu KPI dan tabel, serta fon \textit{Inter}.
+    \item \textbf{JavaScript murni (\texttt{./app.js})}: menangani perpindahan tab, penyimpanan sementara kunci admin (\texttt{X-API-Key}), pemanggilan berkala REST API \textit{backend}, serta tombol ekspor baru \textit{Laporan Lengkap (PDF)} dan \textit{Export PDF} pada bilah atas.
+    \item \textbf{Chart.js (via CDN)}: pustaka visualisasi kanvas \cite{chartjs} untuk menggambar grafik deret waktu konsentrasi Ethylene dan CO/CH$_4$ dalam satuan ppm.
+\end{itemize}
+Ringkasan tumpukan teknologi platform tercantum pada Tabel~\ref{tab:stack}.
+
+\begin{table}[!t]
+\centering
+\caption{Daftar Bahasa, Pustaka, dan Platform pada Sistem Kelas 5C}
+\label{tab:stack}
+\footnotesize
+\renewcommand{\arraystretch}{1.14}
+\begin{tabularx}{\columnwidth}{@{}P{1.75cm} P{2.75cm} L@{}}
+\toprule
+\textbf{Lapisan} & \textbf{Teknologi / Crate} & \textbf{Fungsi Utama} \\
+\midrule
+Backend Web & Rust, \texttt{actix\_web}, \texttt{actix\_cors} & REST API HTTP (\texttt{0.0.0.0:8080}) dan kebijakan CORS \\
+Klien MQTT & \texttt{rumqttc} (\texttt{AsyncClient}) & Langganan telemetri serta publikasi manifes/potongan OTA \\
+Basis Data & Azure Cosmos DB, \texttt{mongodb}, \texttt{futures\_util} & Dokumen inferensi, alarm, dan surat mati \\
+Registri Biner & Azure Blob Storage, \texttt{azure\_\allowbreak storage\_\allowbreak blobs} & Penyimpanan berkas \texttt{.bin} di kontainer \texttt{firmware} \\
+Utilitas & \texttt{serde\_json}, \texttt{dotenvy}, \texttt{env\_logger} & Serialisasi JSON, pembacaan \texttt{.env}, dan log \\
+Antarmuka & HTML5, CSS3, JS, fon Inter & 4 halaman, kartu KPI, form OTA, tombol ekspor PDF \\
+Visualisasi & Chart.js (CDN) & Grafik deret waktu konsentrasi gas (ppm) di Ringkasan \\
+Pelaporan & \texttt{generate-report/\allowbreak jalankan.sh} (v\texttt{1.0.0}) & Pembangkit otomatis \texttt{laporan\_\allowbreak 20261224.pdf} \& grafik vektor \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Komponen Arsitektur Dasbor, Basis Data, dan Keamanan}
+Arsitektur platform memisahkan lapisan penerimaan pesan, penyimpanan dokumen, registri biner \textit{firmware}, pembangkitan laporan otomatis, serta antarmuka operasional sehingga setiap kegagalan dapat dilacak secara terisolasi.
+
+\subsection{Komponen State dan Modul Backend}
+Struktur \texttt{AppState} pada \texttt{main.rs} menyimpan enam sumber daya bersama yang diakses seluruh \textit{handler} HTTP melalui \texttt{web::Data<AppState>}: koneksi Cosmos DB (\texttt{db}), klien kontainer Blob (\texttt{blob\_container}), klien MQTT asinkron (\texttt{mqtt\_client}), penyewa (\texttt{mqtt\_tenant}), kunci otorisasi (\texttt{api\_key}), serta penghitung atomik penerimaan (\texttt{counters}). Cuplikan inti \texttt{AppState}, titik akhir \texttt{/health}, dan \texttt{/api/inference/history} ditunjukkan pada Listing~\ref{lst:backend}.
+
+\begin{lstlisting}[style=rustcode, caption={Cuplikan struktur \texttt{AppState}, titik akhir kesehatan, dan riwayat inferensi dengan penyaring \texttt{synthetic: false} pada \texttt{main.rs}.}, label={lst:backend}]
+pub struct AppState {
+    pub db: Database,
+    pub blob_container: ContainerClient,
+    pub mqtt_client: AsyncClient,
+    pub mqtt_tenant: String,
+    pub api_key: String,
+    pub counters: Arc<IngestionCounters>,
+}
+
+#[get("/health")]
+async fn health(state: web::Data<AppState>) -> impl Responder {
+    HttpResponse::Ok().json(IngestionStats {
+        received: state.counters.received.load(Ordering::Relaxed),
+        rejected: state.counters.rejected.load(Ordering::Relaxed),
+        duplicate: state.counters.duplicate.load(Ordering::Relaxed),
+    })
+}
+
+#[get("/api/inference/history")]
+async fn inference_history(
+    state: web::Data<AppState>,
+    query: web::Query<std::collections::HashMap<String, String>>,
+) -> impl Responder {
+    let limit: i64 = query.get("limit")
+        .and_then(|s| s.parse().ok()).unwrap_or(300);
+    let col = state.db.collection::<InferenceRecord>(
+        "telemetry_inference");
+    let opts = FindOptions::builder()
+        .sort(doc! { "received_at": -1 }).limit(limit).build();
+    let mut cursor = match col.find(
+        doc! { "synthetic": false }, opts).await {
+        Ok(c) => c,
+        Err(e) => return HttpResponse::InternalServerError()
+            .json(serde_json::json!({"error": e.to_string()})),
+    };
+    let mut rows = Vec::new();
+    while let Some(Ok(r)) = cursor.next().await { rows.push(r); }
+    rows.reverse();
+    HttpResponse::Ok().json(rows)
+}
+\end{lstlisting}
+
+\subsection{Skema Penyimpanan Azure Cosmos DB dan Blob Storage}
+Platform memanfaatkan dua layanan penyimpanan \textit{cloud} Microsoft Azure:
+\begin{enumerate}
+    \item \textbf{Azure Cosmos DB (API MongoDB)}: Tiga koleksi inti yang diakses oleh titik akhir pada \texttt{main.rs} adalah:
+    \begin{itemize}
+        \item \texttt{telemetry\_\allowbreak inference}: menyimpan hasil regresi konsentrasi gas non-sintetis (\texttt{synthetic: false}), diurutkan menurut \texttt{received\_at} secara menurun (bawaan 300 baris terbaru) lalu dibalik (\texttt{rows.reverse()}) untuk tampilan kronologis Chart.js.
+        \item \texttt{alarms}: menyimpan alarm aktif dan riwayat pelanggaran ambang gas maupun hilang kontak (\textit{will}), dibatasi 100 entri terbaru menurut \texttt{ts}.
+        \item \texttt{dead\_letters}: menyimpan muatan MQTT yang gagal validasi kontrak v1.0 beserta alasan penolakan (batas kueri 100 entri terbaru).
+    \end{itemize}
+    \item \textbf{Azure Blob Storage}: menyimpan berkas biner \textit{firmware} ESP32-S3 (\texttt{.bin}) di dalam kontainer \texttt{firmware}, terpisah dari koleksi dokumen agar ukuran kueri JSON tetap ringkas. Kredensial dibaca dari \texttt{AZURE\_\allowbreak STORAGE\_\allowbreak CONNECTION\_\allowbreak STRING} (\texttt{AccountName=} dan \texttt{AccountKey=}).
+\end{enumerate}
+
+Pemetaan titik akhir REST API pada \texttt{main.rs} terhadap koleksi data dan halaman dasbor disajikan pada Tabel~\ref{tab:api}.
+
+\begin{table}[!t]
+\centering
+\caption{Pemetaan Titik Akhir REST API Backend terhadap Sumber Data}
+\label{tab:api}
+\scriptsize
+\renewcommand{\arraystretch}{1.14}
+\begin{tabularx}{\columnwidth}{@{}P{2.35cm} P{2.3cm} L@{}}
+\toprule
+\textbf{Endpoint / Handler} & \textbf{Sumber Data} & \textbf{Kegunaan \& Panel} \\
+\midrule
+\texttt{GET /health} & \texttt{Ingestion\allowbreak Counters} (RAM) & Status koneksi \& metrik D5 (\texttt{received}, \texttt{rejected}, \texttt{duplicate}) \\
+\texttt{GET /api/inference/} \texttt{history?limit=300} & \texttt{telemetry\_} \texttt{inference} & Deret waktu non-sintetis (\texttt{synthetic: false}) grafik D3 \\
+\texttt{GET /api/alarms} & \texttt{alarms} (maks. 100) & Alarm aktif \& riwayat gas tinggi / hilang kontak (D6) \\
+\texttt{GET /api/dead-letters} & \texttt{dead\_letters} (maks. 100) & Audit muatan MQTT ditolak beserta alasan (D5/D6) \\
+\texttt{ota::upload\_} \texttt{firmware} & Azure Blob \texttt{firmware} & Unggah biner \texttt{.bin} dan metadata/SHA-256 (D4) \\
+\texttt{ota::list\_} \texttt{firmware} & Registri \textit{firmware} & Daftar biner pada tabel Registri Firmware (D4) \\
+\texttt{ota::activate\_} \texttt{firmware} & MQTT \texttt{ota/offer} \& \texttt{ota/chunk} & Memicu kampanye OTA ke perangkat target (D4) \\
+\texttt{ota::delete\_} \texttt{firmware} & Azure Blob \texttt{firmware} & Menghapus citra \textit{firmware} dari registri (D4) \\
+\texttt{ota::list\_} \texttt{devices} & Koleksi status perangkat & Status 3 keadaan \& versi FW aktual (D1--D2) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Keamanan Kredensial dan Otorisasi Admin}
+Sesuai Bagian 17 panduan \cite{panduan}, tidak ada kata sandi, token, maupun kunci penyimpanan Azure yang ditanam langsung pada kode sumber \texttt{main.rs}. Seluruh rahasia (\texttt{COSMOS\_\allowbreak CONNECTION\_\allowbreak STRING}, \texttt{AZURE\_\allowbreak STORAGE\_\allowbreak CONNECTION\_\allowbreak STRING}, \texttt{MQTT\_BROKER\_HOST}, \texttt{MQTT\_USERNAME}, \texttt{MQTT\_PASSWORD}, dan \texttt{OTA\_ADMIN\_API\_KEY}) dibaca melalui \texttt{dotenvy}. Antarmuka web menerapkan kotak \textit{Akses Admin OTA} (terlihat status \textit{Key tersimpan} pada tangkapan layar terbaru) untuk mengirim tajuk \texttt{X-API-Key}. Sebagai catatan audit, \texttt{Cors::permissive()} masih dipakai untuk kemudahan uji lintas asal dan perlu dibatasi ke asal (\textit{origin}) spesifik pada lingkungan produksi. Pemeriksaan detail validasi \texttt{X-API-Key} di dalam \texttt{ota.rs} tetap menunggu lampiran berkas sumber lengkap (\texttt{[PERLU VERIFIKASI]}).
+
+\section{Metode Komunikasi MQTT dan Bukti Kontrak Aktual}
+Komunikasi antara node ESP32-S3 Kelas 5A dan platform \textit{cloud} Kelas 5C memakai protokol \textbf{MQTT} \cite{mqtt}. Pada sesi integrasi demo tanggal 23 Desember 2026 digunakan broker publik \texttt{broker.emqx.io:1883} (catatan tim; layanan \textit{backend} tetap kompatibel dengan broker mandiri seperti Eclipse Mosquitto \cite{mosquitto} melalui variabel \texttt{MQTT\_BROKER\_HOST}). Ruang nama penyewa aktual yang digunakan pada basis data dan demo adalah \texttt{g00-5a5c}.
+
+\subsection{Struktur Topik dan Pemetaan Kontrak Lampiran A}
+Topik mengikuti pola lima segmen Lampiran A panduan \cite{panduan}:
+\begin{equation}
+\small
+\texttt{iot5/\{tenant\}/\{device\_id\}/\{kategori\}/\{subtopik\}}
+\label{eq:mqtt-topic}
+\end{equation}
+dengan \texttt{\{tenant\} = g00-5a5c} dan identitas papan aktif \texttt{g00-b01}. Catatan teknis antarmuka: input \textit{Device ID Target} pada tangkapan layar halaman Update OTA masih menampilkan teks bawaan \texttt{g01-b01}, sehingga operator wajib menggantinya ke \texttt{g00-b01} atau memperbarui nilai bawaan di \texttt{index.html} agar seragam. Rincian subtopik disajikan pada Tabel~\ref{tab:mqtt}.
+
+\begin{table}[!t]
+\centering
+\caption{Pemetaan Kontrak Topik MQTT Lampiran A untuk Tenant \texttt{g00-5a5c}}
+\label{tab:mqtt}
+\scriptsize
+\renewcommand{\arraystretch}{1.14}
+\begin{tabularx}{\columnwidth}{@{}P{2.55cm} c c L@{}}
+\toprule
+\textbf{Subtopik} & \textbf{Arah} & \textbf{QoS} & \textbf{Peran pada Platform 5C} \\
+\midrule
+\texttt{telemetry/\allowbreak inference} & 5A$\rightarrow$5C & 1 & Hasil regresi gas (ppm) ke \texttt{telemetry\_\allowbreak inference} \\
+\texttt{telemetry/raw} & 5A$\rightarrow$5C & 0 & Cuplikan mentah ADC/resistansi (laju dibatasi) \\
+\texttt{telemetry/health} & 5A$\rightarrow$5C & 1 & Diagnostik berkala (\textit{heap}, RSSI, slot aktif) \\
+\texttt{event/alarm} & 5A$\rightarrow$5C & 1 & Kejadian kritis/peringatan ke \texttt{alarms} \\
+\texttt{state/online} & 5A$\rightarrow$5C & 1 & Status 3 keadaan (\textit{online}, \textit{shutdown}, \textit{will}) \\
+\texttt{ota/offer} & 5C$\rightarrow$5A & 1 & Manifes biner (versi, ukuran, SHA-256, potongan) \\
+\texttt{ota/chunk} & 5C$\rightarrow$5A & 1 & Potongan biner Base64 (1024~B/potongan) \\
+\texttt{ota/status} & 5A$\rightarrow$5C & 1 & Transisi 10 keadaan klien OTA (panel D4) \\
+\texttt{ota/ack} & 5A$\rightarrow$5C & 1 & Konfirmasi penerimaan \& hash per potongan \\
+\bottomrule
+\end{tabularx}
+\vspace{2pt}
+\raggedright{\scriptsize $^*$Flag \textit{retained} aktif pada \texttt{state/online} agar status terakhir terbaca oleh pelanggan baru.}
+\end{table}
+
+\subsection{Mekanisme Keandalan dan Risiko Broker Publik}
+Platform menerapkan empat mekanisme keandalan: (1) pemisahan QoS~1 untuk topik kritis (\texttt{telemetry/\allowbreak inference}, \texttt{event/alarm}, \texttt{ota/*}) dan QoS~0 untuk \texttt{telemetry/raw}; (2) deduplikasi idempoten berbasis pasangan (\texttt{device\_id}, \texttt{msg\_id}) yang dicatat pada penghitung atomik \texttt{duplicate}; (3) pelacakan tiga keadaan perangkat melalui pesan \textit{retained} dan \textit{Last Will and Testament} (LWT) \texttt{"alasan":"will"} pada \texttt{state/online}; serta (4) penyimpanan pesan gagal validasi kontrak v1.0 ke koleksi \texttt{dead\_letters} alih-alih membuangnya diam-diam.
+
+Sebagai catatan keamanan rekayasa, penggunaan broker publik \texttt{broker.emqx.io:1883} tanpa TLS memudahkan demonstrasi lintas jaringan kampus, tetapi tidak menjamin kerahasiaan muatan maupun penegakan ACL per perangkat sebagaimana disyaratkan untuk lingkungan produksi \cite{panduan}. Untuk penerapan berkelanjutan, disarankan beralih kembali ke broker mandiri ber-TLS dan ber-ACL ketat.
+
+\subsection{Bukti Dokumen JSON Aktual dari MongoDB Compass}
+Listing~\ref{lst:payload} menampilkan satu dokumen nyata dari MongoDB Compass (bukan data ilustratif) yang diterima dari node \texttt{g00-b01} pada sesi demo 23 Desember 2026. Dokumen ini memiliki empat nilai bukti penting:
+\begin{enumerate}
+    \item \textbf{Kepatuhan kontrak Lampiran A}: kesembilan medan wajib bersama hadir lengkap (\texttt{schema\_version: "1.0"}, \texttt{device\_id}, \texttt{msg\_id}, \texttt{ts}, \texttt{ts\_sync: true}, \texttt{uptime\_ms: 627394}, \texttt{fw\_version: "1.6.0"}, \texttt{mode: "replay"}, dan \texttt{synthetic: false}).
+    \item \textbf{Struktur muatan regresi D3}: pasangan \texttt{ethylene\_ppm} ($6,891$) dan \texttt{gas\_companion\_ppm} ($57,627$) tersimpan rapi di dalam objek \texttt{nilai} dengan \texttt{nilai\_satuan: "ppm"} serta penanda kualitas \texttt{di\_luar\_rentang: false}.
+    \item \textbf{Keterlacakan model Kelas 5A}: medan \texttt{model\_id: "P3-ethylene\_CO-v1"}, hash penuh 64 karakter heksadesimal \texttt{model\_\allowbreak sha256}, dan \texttt{sumber\_cuplikan: "D3:ethylene\_CO:vektor062"} memungkinkan audit silang ke artefak pelatihan Kelas 5A.
+    \item \textbf{Pemisahan lingkup latensi}: \texttt{latensi\_\allowbreak inferensi\_\allowbreak us: 335} ($\approx 0,335$~ms) menyatakan waktu komputasi inferensi di papan ESP32-S3, sedangkan selisih \texttt{received\_at - ts} ($11{:}08{:}54\text{Z} - 11{:}08{:}52\text{Z} = 2$~detik atau $2000$~ms) menyatakan kelatenan ujung ke ujung beresolusi detik penuh.
+\end{enumerate}
+
+\begin{lstlisting}[
+  style=rustcode,
+  breakatwhitespace=false,
+  breaklines=true,
+  postbreak=\mbox{\textcolor{codecmt}{$\hookrightarrow$}\space},
+  aboveskip=10pt,
+  belowskip=8pt,
+  caption={Dokumen JSON aktual dari MongoDB Compass untuk node \texttt{g00-b01} (\texttt{synthetic: false}, sesi demo 23 Desember 2026).},
+  label={lst:payload}
+]
+{
+  "schema_version": "1.0",
+  "device_id": "g00-b01",
+  "msg_id": "g00-b01-29799691-000080",
+  "ts": "2026-12-23T11:08:52Z",
+  "ts_sync": true,
+  "uptime_ms": 627394,
+  "fw_version": "1.6.0",
+  "mode": "replay",
+  "synthetic": false,
+  "model_id": "P3-ethylene_CO-v1",
+  "model_sha256": "e47374b98f7b73d7fd415510ffd5d048cd3c10cce0110a09b8bebdc84e0e6140",
+  "tugas": "regresi",
+  "nilai": {
+    "gas_companion_ppm": 57.627,
+    "ethylene_ppm": 6.891
+  },
+  "nilai_satuan": "ppm",
+  "latensi_inferensi_us": 335,
+  "sumber_cuplikan": "D3:ethylene_CO:vektor062",
+  "di_luar_rentang": false,
+  "received_at": "2026-12-23T11:08:54Z"
+}
+\end{lstlisting}
+
+\section{Fitur Dasbor E-Nose Ops 5C dan Laporan Otomatis}
+Antarmuka dasbor E-Nose Ops 5C membagi fitur operasional ke dalam empat halaman navigasi yang memetakan kriteria D1--D6 panduan \cite{panduan}, serta kini menambahkan dua tombol ekspor pelaporan pada bilah atas kanan: \textit{Laporan Lengkap (PDF)} dan \textit{Export PDF}.
+
+\subsection{Pemetaan Halaman Dasbor terhadap Kriteria D1--D6}
+\begin{enumerate}
+    \item \textbf{Ringkasan Platform (D3 \& D5)}: empat kartu KPI (\textit{Pesan Diterima}, \textit{Pesan Ditolak}, \textit{Duplikat Dibuang}, dan \textit{Alarm Aktif}) diikuti grafik deret waktu Chart.js konsentrasi gas Ethylene (ambang peringatan $\ge 15$~ppm, kritis $\ge 18$~ppm) dan CO/CH$_4$ (peringatan $\ge 300$~ppm, kritis $\ge 450$~ppm).
+    \item \textbf{Perangkat \& Firmware (D1 \& D2)}: kartu ringkasan tiga keadaan (\textit{Daring}, \textit{Shutdown}, dan \textit{Will/LWT}) serta tabel inventaris yang menampilkan \textit{Firmware Berjalan} langsung dari telemetri perangkat (\texttt{fw\_version: 1.6.0} pada demo).
+    \item \textbf{Update Firmware OTA (D4)}: formulir unggah biner \texttt{.bin} ke Azure Blob Storage (SHA-256 otomatis), panel pengaturan target OTA (potongan Base64 1024~byte ke \texttt{ota/chunk}, opsi cegah/izinkan \textit{downgrade}), tabel \textit{Registri Firmware}, serta tabel kemajuan sepuluh keadaan mesin status OTA \cite{panduan,espidf}.
+    \item \textbf{Alarm \& Log Error (D6)}: pemisahan tabel \textit{Alarm Aktif \& Riwayat} dari tabel \textit{Surat Mati (Dead-Letter)} untuk audit pelanggaran kontrak maupun anomali gas/koneksi.
+\end{enumerate}
+
+Pemetaan ringkas setiap kriteria terhadap realisasi antarmuka dan status pembuktian tercantum pada Tabel~\ref{tab:dsh}.
+
+\begin{table}[!t]
+\centering
+\caption{Pemetaan Dasbor E-Nose Ops 5C terhadap Kriteria D1--D6 Panduan}
+\label{tab:dsh}
+\scriptsize
+\renewcommand{\arraystretch}{1.14}
+\begin{tabularx}{\columnwidth}{@{}c P{2.0cm} L c@{}}
+\toprule
+\textbf{Kode} & \textbf{Kriteria} & \textbf{Realisasi pada Antarmuka \& API} & \textbf{Status} \\
+\midrule
+D1 & 3 keadaan alat & Kartu Daring, Shutdown, Will/LWT; 9 \textit{will} tercatat & LULUS \\
+D2 & Versi FW aktual & Baca \texttt{fw\_version} telemetri (\texttt{1.6.0} di JSON) & LULUS \\
+D3 & Deret waktu & Chart.js ppm dari \texttt{/api/inference/history} & LULUS \\
+D4 & Kemajuan OTA & Upload Blob, registri, target, 10 state OTA & SEBAGIAN$^*$ \\
+D5 & Penghitung data & KPI Diterima/Ditolak/Duplikat via \texttt{/health} & LULUS \\
+D6 & Alarm \& error & Halaman Alarm dari \texttt{/api/alarms} \& \texttt{dead-letters} & LULUS (UI) \\
+\bottomrule
+\end{tabularx}
+\vspace{2pt}
+\raggedright{\scriptsize $^*$Kampanye OTA sukses (1/1 \texttt{CONFIRMED}) terbukti di laporan otomatis; tangkapan layar tabel kemajuan OTA saat daring belum terlampir.}
+\end{table}
+
+\subsection{Formulasi Statistik Laporan Otomatis}
+Rantai pembangkit laporan otomatis (\texttt{generate-report/\allowbreak jalankan.sh}, v\texttt{1.0.0}) menghitung enam kelompok statistik sesuai Tabel 12.1 panduan \cite{panduan} dengan rumusan:
+\begin{equation}
+\small
+L_{\text{tolak}} = 100 \times \frac{N_{\text{tolak}}}{N_{\text{terima}} + N_{\text{tolak}} + N_{\text{duplikat}}} \quad (\%)
+\label{eq:ltolak}
+\end{equation}
+\begin{equation}
+\small
+\Delta t_i = t_{\text{terima}, i} - t_{\text{pesan}, i} \;\; (\text{\texttt{ts\_sync}=true, \texttt{synthetic}=false})
+\label{eq:latensi}
+\end{equation}
+\begin{equation}
+\small
+P_{\text{daring}}(d) = \frac{100}{t_b - t_a} \sum_{k} \max\!\big(0, \min(t_{k,1}, t_b) - \max(t_{k,0}, t_a)\big)
+\label{eq:pdaring}
+\end{equation}
+dengan $L_{\text{tolak}}$ adalah laju penolakan muatan, $\Delta t_i$ kelatenan ujung ke ujung (apabila sinkronisasi waktu tidak tersedia, skrip jatuh ke \texttt{latensi\_inferensi\_us}), dan $P_{\text{daring}}(d)$ adalah definisi integral proporsi waktu daring per perangkat pada jendela $[t_a, t_b]$. Perlu dicatat bahwa nilai ketersediaan \texttt{100,0\%} pada \texttt{laporan\_\allowbreak 20261224.pdf} merupakan proporsi status daring \textit{saat laporan dibangkitkan} (\textit{snapshot}), bukan integral $P_{\text{daring}}(d)$ sepanjang 90 menit.
+
+\section{Hasil Evaluasi Aktual Integrasi Demo (23 Des 2026)}
+Seluruh angka pada bagian ini bersumber langsung dari \texttt{laporan\_\allowbreak 20261224.pdf} (periode \texttt{2026-12-23T10:00:00Z} s.d. \texttt{2026-12-23T11:30:00Z}, 90 menit, waktu pembangkitan \texttt{2026-12-24 13:27:06 UTC}, SHA-256 ringkas \texttt{stat.json}: \texttt{1008474fec0d7fbe}).
+
+\subsection{Ringkasan Enam Kelompok Statistik Wajib}
+Tabel~\ref{tab:stat-ringkas} dan Tabel~\ref{tab:sebaran-d3} merangkum keluaran resmi laporan otomatis untuk Dataset D3:
+\begin{enumerate}
+    \item \textbf{Kesehatan penerimaan}: 162 pesan valid diterima ($\approx 1,8$~pesan/menit pada jendela 90 menit), 0 ditolak (\textit{dead-letter}), dan 0 duplikat dibuang, sehingga $L_{\text{tolak}} = 0,00\%$.
+    \item \textbf{Ketersediaan perangkat}: 100,0\% daring pada saat laporan dibangkitkan (\textit{snapshot}), dengan tercatat 9 episode hilang kontak (\textit{offline will}).
+    \item \textbf{Sebaran hasil inferensi D3}: seluruh 162 sampel valid non-sintetis ditunjukkan pada Tabel~\ref{tab:sebaran-d3} dan Gbr.~\ref{fig:sebaran}. Nilai minimum negatif ($-0,56$~ppm pada Ethylene dan $-56,31$~ppm pada CO/Gas Pendamping) menunjukkan adanya ekstrapolasi keluaran regresi di bawah garis dasar nol ppm sehingga belum boleh ditafsirkan sebagai konsentrasi fisik murni tanpa pemotongan/kalibrasi domain. Pada jendela ini, maksimum Ethylene ($14,21$~ppm) berada tepat di bawah ambang peringatan $15$~ppm, sedangkan maksimum CO/Gas Pendamping ($413,63$~ppm) melampaui ambang peringatan $300$~ppm (di bawah batas kritis $450$~ppm).
+    \item \textbf{Kelatenan ujung ke ujung}: median $1500,0$~ms, persentil ke-95 (p95) $2000,0$~ms, dan maksimum $3000,0$~ms (Gbr.~\ref{fig:cdf}). Bentuk tangga diskret tepat pada kelipatan $1000$~ms ($0$, $1000$, $2000$, dan $3000$~ms) disebabkan oleh kuantisasi stempel waktu ISO-8601 \texttt{ts} dan \texttt{received\_at} yang dicatat hingga resolusi detik penuh. Dari koordinat kurva vektor \texttt{latensi\_cdf.pdf}, proporsi kumulatif berada pada $\approx 3,7\%$ di $0$~ms, mencapai $50,0\%$ di $1000$~ms, $98,1\%$ di $2000$~ms, dan $100,0\%$ di $3000$~ms.
+    \item \textbf{Kampanye OTA}: tercatat 1 perangkat sasaran, 1 berhasil (\texttt{CONFIRMED}), 0 gagal (\texttt{FAILED}), dan 0 \textit{rollback} (\texttt{ROLLED\_BACK}). Berdasarkan catatan sesi demo tim, kampanye ini memiliki pengenal \texttt{ota-8fc833c3} dengan durasi total $155$~detik (dua rincian ini tidak tercetak pada \texttt{laporan\_\allowbreak 20261224.pdf} sehingga merujuk pada log/catatan kampanye demo).
+    \item \textbf{Pembandingan antarperangkat}: uji statistik \textit{Welch t-test} (tidak mewajibkan varians sama) berstatus \textit{tidak cukup perangkat} dengan $p = \text{N/A}$ dan ukuran efek N/A karena hanya satu papan (\texttt{g00-b01}) yang aktif mengirim inferensi non-sintetis pada jendela pengamatan.
+\end{enumerate}
+
+\begin{table}[!t]
+\centering
+\caption{Ringkasan Metrik Evaluasi Platform dari \texttt{laporan\_\allowbreak 20261224.pdf}}
+\label{tab:stat-ringkas}
+\footnotesize
+\renewcommand{\arraystretch}{1.14}
+\begin{tabularx}{\columnwidth}{@{}P{2.8cm} L@{}}
+\toprule
+\textbf{Kelompok Statistik} & \textbf{Hasil Terukur (Demo 23 Des 2026)} \\
+\midrule
+1. Kesehatan penerimaan & 162 valid, 0 ditolak, 0 duplikat ($L_{\text{tolak}} = 0,00\%$) \\
+2. Ketersediaan (\textit{snapshot}) & 100,0\% daring; 9 episode \textit{offline will} \\
+3. Sampel inferensi D3 & $n = 162$ non-sintetis (lihat Tabel~\ref{tab:sebaran-d3}) \\
+4. Kelatenan ujung ke ujung & Median 1500,0~ms; p95 2000,0~ms; maks 3000,0~ms \\
+5. Kampanye OTA & 1 sasaran, 1 \texttt{CONFIRMED}, 0 \texttt{FAILED}, 0 \textit{rollback} (catatan demo: \texttt{ota-8fc833c3}, 155~s) \\
+6. Pembandingan perangkat & \textit{Welch t-test} (tidak cukup perangkat), $p = \text{N/A}$, efek N/A \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[!t]
+\centering
+\caption{Sebaran Hasil Inferensi Non-Sintetis Dataset D3 ($n = 162$)}
+\label{tab:sebaran-d3}
+\footnotesize
+\renewcommand{\arraystretch}{1.14}
+\begin{tabularx}{\columnwidth}{@{}L c c c c@{}}
+\toprule
+\textbf{Variabel} & \textbf{Rerata} & \textbf{SB} & \textbf{Min} & \textbf{Maks} \\
+\midrule
+Ethylene (ppm) & 4,22 & 3,66 & $-0,56$ & 14,21 \\
+CO/Gas Pendamping (ppm) & 99,58 & 113,22 & $-56,31$ & 413,63 \\
+\bottomrule
+\end{tabularx}
+\vspace{2pt}
+\raggedright{\scriptsize Sumber: \texttt{laporan\_\allowbreak 20261224.pdf} (bagian 3) dan \texttt{inferensi\_\allowbreak sebar.pdf}. SB = simpangan baku.}
+\end{table}
+
+\subsection{Visualisasi Data Asli dan Bukti Antarmuka}
+Dua grafik vektor asli dari \texttt{generate-report/gbr/} ditampilkan pada Gbr.~\ref{fig:sebaran} dan Gbr.~\ref{fig:cdf}, diikuti slot bukti kampanye OTA aktual pada Gbr.~\ref{fig:ota-aktual} (menggantikan diagram simulasi lama yang telah dihapus).
+
+\begin{figure}[!t]
+    \centering
+    \includegraphics[width=0.93\columnwidth]{inferensi_sebar.pdf}
+    \caption{Sebaran hasil inferensi non-sintetis Dataset D3 ($n = 162$, \texttt{synthetic = false}) untuk Ethylene dan CO/Gas Pendamping. Sumber berkas: \texttt{inferensi\_\allowbreak sebar.pdf} (dari \texttt{dat/inferensi\_sebar.dat} pada \texttt{laporan\_\allowbreak 20261224.pdf}).}
+    \label{fig:sebaran}
+\end{figure}
+
+\begin{figure}[!t]
+    \centering
+    \includegraphics[width=0.93\columnwidth]{latensi_cdf.pdf}
+    \caption{Fungsi distribusi kumulatif (CDF) empiris kelatenan ujung ke ujung (median 1500,0~ms, p95 2000,0~ms, maks 3000,0~ms; lonjakan diskret tiap 1000~ms akibat resolusi detik penuh stempel waktu). Sumber berkas: \texttt{latensi\_cdf.pdf} (dari \texttt{dat/latensi\_cdf.dat}).}
+    \label{fig:cdf}
+\end{figure}
+
+\begin{figure}[!t]
+    \centering
+    \includegraphics[width=0.93\columnwidth]{OTA_aktual.jpeg}
+    \caption{Bukti aktual kampanye pembaruan OTA (\texttt{ota-8fc833c3}, 1 sasaran, 1 \texttt{CONFIRMED}, 0 gagal, 0 \textit{rollback}; total 155~detik sesuai catatan demo).}
+    \label{fig:ota-aktual}
+\end{figure}
+
+Keempat tangkapan layar antarmuka terbaru dasbor \textbf{E-Nose Ops 5C} disajikan dalam ukuran satu kolom pada Gbr.~\ref{fig:dash1} hingga Gbr.~\ref{fig:dash4}. Secara transparan dicatat bahwa keempat tangkapan layar tersebut memperlihatkan pembaruan antarmuka terkini (penambahan tombol \textit{Laporan Lengkap (PDF)}, \textit{Export PDF}, serta indikator \textit{Key tersimpan}), namun diambil pada kondisi layanan \textit{backend} sedang tidak aktif (\textit{Offline}, pukul 20.46--20.47). Apabila tangkapan layar saat \textit{backend} daring diambil ulang, berkas JPG yang sama dapat langsung ditimpa di Overleaf tanpa mengubah kode \LaTeX.
+
+\begin{figure}[!t]
+    \centering
+    \includegraphics[width=0.92\columnwidth]{dasbor1.jpeg}
+    \caption{Tangkapan layar antarmuka terbaru Ringkasan Platform (D3/D5) dengan tombol ekspor PDF dan status \textit{Key tersimpan} (diambil saat \textit{backend} luring / \textit{Offline}, pukul 20.46.32; \textit{bukti antarmuka}).}
+    \label{fig:dash1}
+\end{figure}
+
+\begin{figure}[!t]
+    \centering
+    \includegraphics[width=0.92\columnwidth]{dasbor2.jpeg}
+    \caption{Tangkapan layar antarmuka terbaru Perangkat \& Firmware (D1--D2) (diambil saat \textit{backend} luring / \textit{Offline}, pukul 20.46.42; \textit{bukti antarmuka}).}
+    \label{fig:dash2}
+\end{figure}
+
+\begin{figure}[!t]
+    \centering
+    \includegraphics[width=0.92\columnwidth]{dasbor3.jpeg}
+    \caption{Tangkapan layar antarmuka terbaru Update Firmware (OTA) (D4). Catatan: kolom \textit{Device ID Target} masih menampilkan teks bawaan \texttt{g01-b01}, berbeda dari perangkat demo \texttt{g00-b01} (diambil saat \textit{Offline}, pukul 20.47.02; \textit{bukti antarmuka}).}
+    \label{fig:dash3}
+\end{figure}
+
+\begin{figure}[!t]
+    \centering
+    \includegraphics[width=0.92\columnwidth]{dasbor4.jpeg}
+    \caption{Tangkapan layar antarmuka terbaru Alarm \& Log Error (D6) (diambil saat \textit{backend} luring / \textit{Offline}, pukul 20.47.12; \textit{bukti antarmuka}).}
+    \label{fig:dash4}
+\end{figure}
+
+\section{Integrasi dengan Kelas 5A dan Atribusi Dataset D3}
+Integrasi ujung ke ujung bersama Kelas 5A telah terverifikasi pada sesi demo 23 Desember 2026 melalui kontrak JSON versi \texttt{1.0}:
+\begin{itemize}
+    \item \textbf{Aliran Data Masuk (5A $\rightarrow$ 5C)}: papan ESP32-S3 \texttt{g00-b01} (\texttt{fw\_version: 1.6.0}) menjalankan model regresi TinyML \texttt{P3-ethylene\_CO-v1} dalam mode \texttt{replay} atas Dataset D3 dan memublikasikan muatan ke \texttt{broker.emqx.io:1883} pada topik \texttt{iot5/g00-5a5c/\allowbreak g00-b01/\allowbreak telemetry/\allowbreak inference}. \textit{Backend} Rust menyerap dan menyimpan 162 dokumen non-sintetis ke Azure Cosmos DB (terbukti oleh Listing~\ref{lst:payload}).
+    \item \textbf{Aliran Balik Pembaruan (5C $\rightarrow$ 5A)}: paket \textit{firmware} \texttt{.bin} diunggah ke Azure Blob Storage, dihitung SHA-256-nya, dikirimkan manifesnya ke \texttt{ota/offer}, serta potongan Base64 berukuran 1024~byte ke \texttt{ota/chunk}. Pada demo, satu kampanye OTA sukses mencapai status \texttt{CONFIRMED} tanpa kegagalan maupun \textit{rollback}.
+\end{itemize}
+
+Sebagai atribusi wajib Bagian 4.1 panduan (lisensi CC BY 4.0), himpunan data rujukan adalah \textbf{Gas Sensor Array Under Dynamic Gas Mixtures} (Dataset D3), didonasikan oleh J.~Fonollosa (19 Maret 2015) pada UCI Machine Learning Repository (DOI: \texttt{10.24432/C5WP4C}) \cite{uci_d3,fonollosa2015}.
+
+\section{Matriks Audit Pengujian Kelas 5C dan Integrasi}
+Tabel~\ref{tab:matriks-5c} memperbarui status 25 butir matriks pengujian Kelas 5C (Lampiran C Tabel C.2), dan Tabel~\ref{tab:matriks-integrasi} memperbarui status 6 sesi integrasi lintas kelas (Tabel C.3) secara ketat sesuai bukti aktual yang tersedia.
+
+\begin{table}[!t]
+\centering
+\caption{Matriks Audit Pengujian Kelas 5C (Lampiran C Tabel C.2)}
+\label{tab:matriks-5c}
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.12}
+\begin{tabularx}{\columnwidth}{@{}P{1.28cm} L P{2.15cm} c@{}}
+\toprule
+\textbf{Kode} & \textbf{Aspek yang Diuji} & \textbf{Bukti / Sumber} & \textbf{Status} \\
+\midrule
+T-ING-01 & JSON tidak sah ditolak & 0 tolak; cek uji negatif & SEBAGIAN \\
+T-ING-02 & Versi skema asing ditolak & v1.0 lolos; cek negatif & SEBAGIAN \\
+T-ING-03 & Medan wajib hilang dicatat & JSON v1.0; cek negatif & SEBAGIAN \\
+T-ING-04 & Ketidakcocokan \texttt{device\_id} & Belum uji injeksi & BELUM \\
+T-ING-05 & Muatan $>$ 4096 B ditolak & Belum uji injeksi & BELUM \\
+T-MQTT-04 & Deduplikasi QoS 1 putus sesi & 0 dup; belum uji paksa & SEBAGIAN \\
+T-DB-01 & Kunci unik level basis data & Indeks belum dilampirkan & SEBAGIAN \\
+T-DB-02 & Penyaring \texttt{synthetic: false} & \texttt{main.rs} \& lap. oto. & LULUS \\
+T-DB-03 & Kueri agregasi berjendela & 162 baris (90 menit) & LULUS \\
+T-DSH-01 & 3 keadaan perangkat tampil & UI \& 9 \textit{offline will} & LULUS \\
+T-DSH-02 & Versi FW dari telemetri & JSON \texttt{1.6.0} \& UI & LULUS \\
+T-DSH-03 & Kemajuan OTA \& deteksi mandek & UI siap; log SS daring & SEBAGIAN \\
+T-OTS-01 & Manifes OTA lolos uji ESP32-S3 & 1/1 \texttt{CONFIRMED} & LULUS \\
+T-OTS-02 & Potongan 1024 B \& SHA-256 & Kampanye sukses$^*$ & LULUS \\
+T-OTS-03 & Riwayat kampanye gagal tercatat & 0 gagal / 0 \textit{rollback}$^\dagger$ & BELUM \\
+T-STA-01 & 6 kelompok statistik data nyata & \texttt{laporan\_\allowbreak 20261224.pdf} & LULUS \\
+T-STA-02 & Cocok hitungan manual \texttt{.dat} & \texttt{.dat} belum dilampirkan & SEBAGIAN \\
+T-STA-03 & Uji hipotesis antarperangkat & Welch $p=\text{N/A}$ (1 papan) & BELUM \\
+T-REP-01 & Rantai otomatis 1 perintah & \texttt{jalankan.sh} (v1.0.0) & LULUS \\
+T-REP-02 & Reproduktibilitas \texttt{stat.json} & Hash 1x: \texttt{1008474f...} & SEBAGIAN \\
+T-REP-03 & Tabel metadata laporan & Tabel~\ref{tab:metadata} \& lap. oto. & LULUS \\
+T-SEC-01 & Karakter khusus \LaTeX\ aman & Belum diuji skrip & BELUM \\
+T-SEC-02 & Pola perintah shell aman & Belum diuji skrip & BELUM \\
+T-SEC-03 & \texttt{pdflatex -no-shell-escape} & Skrip belum dilampirkan & SEBAGIAN \\
+T-SEC-04 & Bebas kredensial di repositori & \texttt{main.rs} (\texttt{.env}) & LULUS \\
+\bottomrule
+\end{tabularx}
+\vspace{2pt}
+\raggedright{\scriptsize $^*$Log pemotong biner per potongan disarankan dilampirkan. $^\dagger$Pada \texttt{laporan\_\allowbreak 20261224.pdf} tercatat 0 gagal dan 0 \textit{rollback}, sehingga bukti pencatatan kampanye gagal (skenario T-OTA-02..06) belum terpenuhi.}
+\end{table}
+
+\begin{table}[!t]
+\centering
+\caption{Matriks Pengujian Integrasi Lintas Kelas 5A--5C (Tabel C.3)}
+\label{tab:matriks-integrasi}
+\scriptsize
+\renewcommand{\arraystretch}{1.12}
+\begin{tabularx}{\columnwidth}{@{}c L P{2.15cm} c@{}}
+\toprule
+\textbf{Kode} & \textbf{Skenario Integrasi} & \textbf{Bukti Demo / Target} & \textbf{Status} \\
+\midrule
+I1 & Pemeriksaan silang kontrak MQTT/OTA & JSON \texttt{g00-b01} v1.0 & LULUS \\
+I2 & Telemetri kontinu $\ge 30$ menit & 162 pesan (90 menit) & LULUS \\
+I3 & Kampanye OTA sukses (\texttt{CONFIRMED}) & 1/1 \texttt{CONFIRMED} (155~s) & LULUS \\
+I4 & Kampanye OTA gagal \& \textit{rollback} fisik & Berita acara I4 & BELUM \\
+I5 & Laporan PDF otomatis atas data nyata & \texttt{laporan\_\allowbreak 20261224.pdf} & LULUS \\
+I6 & Uji ketahanan putus jaringan/broker/daya & 9 \textit{will}; uji penuh & SEBAGIAN \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Keterbatasan Teknis dan Daftar [PERLU VERIFIKASI]}
+\label{sec:limit}
+Sesuai aturan integritas Bagian 2.2 panduan \cite{panduan}, item yang masih terbuka setelah demo 23 Desember 2026 dicatat jujur sebagai berikut:
+\begin{enumerate}
+    \item \textbf{Uji \textit{Rollback} Fisik dan Kampanye Gagal (\texttt{BELUM})}: pada jendela demo tercatat 1 sukses (\texttt{CONFIRMED}), 0 gagal, dan 0 \textit{rollback}. Bukti uji I4 (dan T-OTS-03/T-OTA-02..06) tetap harus dijalankan bersama Kelas 5A agar ketahanan pemulihan \textit{slot} A/B terverifikasi.
+    \item \textbf{Pembandingan Antarperangkat (\texttt{BELUM})}: uji statistik T-STA-03 (\textit{Welch t-test}, $p = \text{N/A}$) belum dapat menghasilkan kesimpulan karena baru satu papan fisik (\texttt{g00-b01}) yang aktif mengirim inferensi non-sintetis pada jendela demo.
+    \item \textbf{Kelengkapan Artefak dan Pengujian Negatif (\texttt{[PERLU VERIFIKASI]})}: perlu lampiran berkas \texttt{stat.json}/\texttt{.dat} penuh serta uji dua kali eksekusi (T-REP-02), audit selisih terbit 5A vs terima 5C (I2), serta pengujian injeksi negatif (T-ING-01..05, T-MQTT-04, T-SEC-01..02).
+    \item \textbf{Keamanan Transport dan Nilai Regresi Negatif}: pemakaian broker publik \texttt{broker.emqx.io:1883} tanpa TLS/ACL per perangkat serta konfigurasi \texttt{Cors::permissive()} perlu diperketat pada tahap produksi. Selain itu, kuantisasi waktu ISO-8601 (1~detik) membatasi ketelitian CDF kelatenan, dan keluaran regresi negatif ($-0,56$ dan $-56,31$~ppm) memerlukan evaluasi kalibrasi batas bawah bersama Kelas 5A.\end{enumerate}
+
+\section{Pernyataan Integritas}
+Sesuai Bagian 17.5 Panduan Penugasan Teknologi IoT \cite{panduan}, kami menyatakan dengan jujur kelima butir berikut:
+\begin{enumerate}
+    \item \textbf{Pembagian kerja aktual}: Farel Alberto Firest (2042241058) dan Adrianta Fajar (2042241052) bekerja bersama dalam pengembangan \textit{backend} Rust, antarmuka dasbor E-Nose Ops 5C, integrasi demo bersama Kelas 5A, pembangkitan laporan otomatis, serta penyusunan laporan revisi ini.
+    \item \textbf{Asal seluruh angka dan gambar}: seluruh angka kuantitatif diambil dari \texttt{laporan\_\allowbreak 20261224.pdf}, \texttt{inferensi\_\allowbreak sebar.pdf}, \texttt{latensi\_cdf.pdf}, dan dokumen JSON MongoDB Compass (\texttt{g00-b01}); pengenal \texttt{ota-8fc833c3}, durasi 155~s, broker \texttt{broker.emqx.io:1883}, dan nama \texttt{enose\_coffee} dirujuk dari catatan demo tim. Gbr.~\ref{fig:dash1}--\ref{fig:dash4} secara jujur ditandai diambil pada status \textit{Offline}.
+    \item \textbf{Daftar pekerjaan belum selesai}: uji I4 (\textit{rollback} fisik), T-OTS-03 (riwayat gagal), T-STA-03 (2 papan fisik), uji negatif T-ING/T-MQTT-04/T-SEC, reproduktibilitas dua jalan T-REP-02, pengetatan CORS, dan migrasi ke broker ber-TLS/ACL.
+    \item \textbf{Daftar \texttt{[PERLU VERIFIKASI]}}: seluruh rincian terbuka pada Bagian~\ref{sec:limit}, termasuk audit berkas \texttt{Cargo.lock}, \texttt{mqtt.rs}, \texttt{ota.rs}, \texttt{stat.json} utuh, dan berkas visual \texttt{ota\_aktual.png}.
+    \item \textbf{Kebersihan kredensial}: laporan ini tidak memuat kata sandi, token, kunci akun Azure, maupun kunci privat; seluruh parameter rahasia dibaca melalui berkas \texttt{.env}.
+\end{enumerate}
+
+\vspace{0.3cm}
+\noindent\textbf{Tanda Tangan Anggota Kelompok Kelas 5C (24 Desember 2026):}
+
+\vspace{0.8cm}
+\noindent
+\begin{tabular}{@{}p{3.9cm} p{3.9cm}@{}}
+\underline{\hspace{3.4cm}} & \underline{\hspace{3.4cm}} \\
+Farel Alberto Firest & Adrianta Fajar \\
+NRP 2042241058 & NRP 2042241052 \\
+\end{tabular}
+
+\bibliographystyle{IEEEtran}
+\bibliography{referensi}
+
+\end{document}
